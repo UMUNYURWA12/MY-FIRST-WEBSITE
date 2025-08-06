@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Trader Stock Manager</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 800px; margin: 2em auto; padding: 0 1em; background: #f5f5f5; }
+    h1 { text-align: center; color: #333; }
+    form, table { background: #fff; padding: 1em; margin-bottom: 1.5em; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+    form input[type="text"], form input[type="number"] {
+      padding: 0.5em; margin-right: 0.5em; width: calc(50% - 1em);
+      border: 1px solid #ccc; border-radius: 4px;
+    }
+    form button {
+      padding: 0.5em 1em; background: #28a745; color: #fff;
+      border: none; border-radius: 4px; cursor: pointer;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    table th, table td { padding: 0.75em; text-align: center; border-bottom: 1px solid #ddd; }
+    button.increment, button.decrement {
+      padding: 0.2em 0.6em; margin: 0 0.2em;
+      border: none; border-radius: 4px; cursor: pointer;
+    }
+    button.increment { background: #007bff; color: #fff; }
+    button.decrement { background: #dc3545; color: #fff; }
+    button.delete { background: transparent; color: #dc3545; border: none; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>Trader Stock Manager</h1>
+
+  <form id="addItemForm">
+    <input type="text" id="itemName" placeholder="Item name" required />
+    <input type="number" id="itemQty" placeholder="Initial quantity" min="0" required />
+    <button type="submit">Add/Update Item</button>
+  </form>
+
+  <table id="stockTable">
+    <thead>
+      <tr>
+        <th>Item</th>
+        <th>Quantity</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <!-- Stock rows go here -->
+    </tbody>
+  </table>
+
+  <script>
+    const STORAGE_KEY = 'traderStock';
+    let stock = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+
+    const form = document.getElementById('addItemForm');
+    const tableBody = document.querySelector('#stockTable tbody');
+
+    function save() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(stock));
+    }
+
+    function render() {
+      tableBody.innerHTML = '';
+      Object.entries(stock).forEach(([name, qty]) => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${name}</td>
+          <td>${qty}</td>
+          <td>
+            <button class="increment" data-name="${name}">+1</button>
+            <button class="decrement" data-name="${name}">-1</button>
+            <button class="delete" data-name="${name}">🗑️</button>
+          </td>
+        `;
+        tableBody.appendChild(tr);
+      });
+      attachListeners();
+    }
+
+    function attachListeners() {
+      document.querySelectorAll('button.increment').forEach(btn => {
+        btn.onclick = () => {
+          const name = btn.dataset.name;
+          stock[name] = (stock[name] || 0) + 1;
+          save(); render();
+        };
+      });
+      document.querySelectorAll('button.decrement').forEach(btn => {
+        btn.onclick = () => {
+          const name = btn.dataset.name;
+          stock[name] = Math.max((stock[name] || 0) - 1, 0);
+          save(); render();
+        };
+      });
+      document.querySelectorAll('button.delete').forEach(btn => {
+        btn.onclick = () => {
+          const name = btn.dataset.name;
+          delete stock[name];
+          save(); render();
+        };
+      });
+    }
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('itemName').value.trim();
+      const qty = parseInt(document.getElementById('itemQty').value, 10);
+      if (name && qty >= 0) {
+        stock[name] = (stock[name] || 0) + qty;
+        save(); render();
+        form.reset();
+      }
+    });
+
+    // Initial render
+    render();
+  </script>
+</body>
+</html>
